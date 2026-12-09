@@ -40,14 +40,14 @@
     "homepage": "https://github.com/zone-eu/mx-connect#readme",
     "devDependencies": {
         "@eslint/js": "10.0.1",
-        "eslint": "10.13.0",
-        "eslint-config-prettier": "10.1.8",
-        "globals": "17.13.0",
-        "prettier": "3.9.10"
+        "eslint": "10.16.0",
+        "eslint-config-prettier": "10.2.0",
+        "globals": "17.15.0",
+        "prettier": "3.10.2"
     },
     "dependencies": {
         "ipaddr.js": "2.5.0",
-        "mailauth": "8.0.4",
+        "mailauth": "8.2.1",
         "punycode": "2.3.1"
     }
 }
