@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.0.4](https://github.com/zone-eu/mx-connect/compare/v2.0.3...v2.0.4) (2026-12-09)
+
+
+### Bug Fixes
+
+* bump deps ([#41](https://github.com/zone-eu/mx-connect/issues/41)) ([359fa01](https://github.com/zone-eu/mx-connect/commit/359fa01c37d9ee2a3f4cd003d9e1ad4521414ce6))
+
 ## [2.0.3](https://github.com/zone-eu/mx-connect/compare/v2.0.2...v2.0.3) (2026-10-27)
 
 
