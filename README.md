@@ -321,6 +321,8 @@ The promise resolves, or the callback is invoked, with:
 > [!IMPORTANT]
 > mx-connect does not enforce TLS itself. Check `requireTls` during your TLS upgrade.
 
+When a connection fails, the error carries `localAddress`, the local IP address the failed attempt was bound to, if any.
+
 ## Null MX
 
 A domain that publishes an [RFC 7505](https://datatracker.ietf.org/doc/html/rfc7505) null MX record (`0 .`) is stating that it accepts no mail at all. Resolving such a target fails permanently with `err.code = 'ENULLMX'` and no A/AAAA fallback is attempted. Treat it as a permanent rejection; retrying will not help.

@@ -596,6 +596,27 @@ test('allHostsFailPreservesFirstError', async () => {
     );
 });
 
+test('connectErrorCarriesLocalAddress', async () => {
+    // A failed connect reports the local address it was bound to, picked per target family
+    const port = await getFreePort();
+
+    await assert.rejects(
+        getConnection({
+            domain: 'refused.example.com',
+            decodedDomain: 'refused.example.com',
+            port,
+            localAddressIPv4: '127.0.0.2',
+            localAddressIPv6: '::1',
+            mx: [{ exchange: 'mx.example.com', priority: 10, A: ['127.0.0.1'], AAAA: [] }]
+        }),
+        err => {
+            assert.strictEqual(err.category, 'network');
+            assert.strictEqual(err.localAddress, '127.0.0.2');
+            return true;
+        }
+    );
+});
+
 test('localAddressKeptForMatchingFamily', async () => {
     // When the configured localAddress already matches the target IP family it
     // must be used as-is, without switching to the per-family settings
