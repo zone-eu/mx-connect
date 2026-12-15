@@ -208,6 +208,99 @@ test('connectHookErrorStopsRetry', async () => {
     );
 });
 
+test('connectHookSkipMovesToNextHost', async () => {
+    // A hook error with skip=true skips the address instead of stopping the attempt
+    const { hook: track, connections } = createTrackingConnectHook();
+    const skipped = [];
+    const connectErrors = [];
+    const hook = (delivery, options, callback) => {
+        if (options.host === '192.0.2.1') {
+            skipped.push(options.host);
+            const err = new Error('Address is backed off');
+            err.skip = true;
+            return callback(err);
+        }
+        return track(delivery, options, callback);
+    };
+
+    const result = await getConnection({
+        domain: 'hookskip.example.com',
+        decodedDomain: 'hookskip.example.com',
+        mx: [
+            { exchange: 'primary.example.com', priority: 10, A: ['192.0.2.1'], AAAA: [] },
+            { exchange: 'backup.example.com', priority: 20, A: ['192.0.2.2'], AAAA: [] }
+        ],
+        connectHook: hook,
+        connectError: err => connectErrors.push(err)
+    });
+
+    assert.deepStrictEqual(skipped, ['192.0.2.1']);
+    assert.strictEqual(connections.length, 1);
+    assert.strictEqual(result.host, '192.0.2.2');
+    assert.strictEqual(connectErrors.length, 0, 'A skipped address is not a connection error');
+});
+
+test('connectHookSkipIPv6FallsBackToIPv4', async () => {
+    // Skipping the preferred IPv6 address of a dual-stack MX reaches its IPv4 address, and the
+    // hook sees the local address of the matching family each time
+    const { hook: track, connections } = createTrackingConnectHook();
+    const offered = [];
+    const hook = (delivery, options, callback) => {
+        offered.push({ host: options.host, localAddress: options.localAddress });
+        if (options.host === '2001:db8::1') {
+            const err = new Error('Address is backed off');
+            err.skip = true;
+            return callback(err);
+        }
+        return track(delivery, options, callback);
+    };
+
+    const result = await getConnection({
+        domain: 'hookskipv6.example.com',
+        decodedDomain: 'hookskipv6.example.com',
+        localAddressIPv4: '192.0.2.100',
+        localAddressIPv6: '2001:db8::100',
+        mx: [{ exchange: 'mail.example.com', priority: 10, A: ['192.0.2.1'], AAAA: ['2001:db8::1'] }],
+        dnsOptions: { preferIPv6: true },
+        connectHook: hook
+    });
+
+    assert.deepStrictEqual(offered, [
+        { host: '2001:db8::1', localAddress: '2001:db8::100' },
+        { host: '192.0.2.1', localAddress: '192.0.2.100' }
+    ]);
+    assert.strictEqual(connections.length, 1);
+    assert.strictEqual(result.host, '192.0.2.1');
+});
+
+test('connectHookSkipAllRejectsWithHookError', async () => {
+    // When every address is skipped, the first skip error is returned as the hook built it
+    const skipErrors = [];
+    const hook = (delivery, options, callback) => {
+        const err = new Error(`Address ${options.host} is backed off`);
+        err.skip = true;
+        skipErrors.push(err);
+        return callback(err);
+    };
+
+    await assert.rejects(
+        getConnection({
+            domain: 'hookskipall.example.com',
+            decodedDomain: 'hookskipall.example.com',
+            mx: [
+                { exchange: 'primary.example.com', priority: 10, A: ['192.0.2.1'], AAAA: [] },
+                { exchange: 'backup.example.com', priority: 20, A: ['192.0.2.2'], AAAA: [] }
+            ],
+            connectHook: hook
+        }),
+        err => {
+            assert.strictEqual(skipErrors.length, 2, 'Every address is offered to the hook');
+            assert.strictEqual(err, skipErrors[0]);
+            return true;
+        }
+    );
+});
+
 test('customPort', async () => {
     const { hook, connections } = createTrackingConnectHook();
 
