@@ -179,6 +179,8 @@ Skip MX resolution and connect to a host you name. Accepts a hostname string, a 
 
 `connectHook` runs before the TCP connection is opened. If `options` has a `socket` property once the callback returns, mx-connect uses that socket instead of connecting itself. This is how you divert a connection, for example through a SOCKS proxy for an Onion target.
 
+An error passed to the `connectHook` callback stops the whole connection attempt, unless it has `skip: true`. Such an error skips this address and mx-connect moves on to the next one, without opening a connection and without calling `connectError`. Use it to keep your own list of addresses that are known not to work right now. When every address is skipped, the promise rejects with the error of the first skipped address.
+
 ### mtaSts
 
 | Option           | Description                                               |
